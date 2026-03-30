@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>موقع واعي - فحص فوري للحساسية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f0f4f8;
+            margin: 0;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 700px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+        }
+        h1 { color: #2c3e50; text-align: center; margin-bottom: 5px; }
+        .logo { color: #27ae60; font-weight: bold; }
+        .subtitle { text-align: center; color: #7f8c8d; margin-bottom: 30px; font-size: 14px; }
+        
+        .section { margin-bottom: 25px; padding: 20px; border: 1px solid #edf2f7; border-radius: 15px; background-color: #f9fbff; }
+        h3 { margin-top: 0; font-size: 18px; color: #2c3e50; border-right: 4px solid #27ae60; padding-right: 10px; }
+
+        /* اختيار الحساسية */
+        .allergy-options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+        .allergy-item {
+            background: #fff; border: 1px solid #dcdde1; padding: 8px 16px; border-radius: 25px;
+            cursor: pointer; transition: 0.2s; font-size: 13px; font-weight: bold;
+            user-select: none;
+        }
+        .allergy-item:hover { border-color: #27ae60; background: #f0fdf4; }
+        .allergy-item.selected { background: #e74c3c; color: white; border-color: #c0392b; box-shadow: 0 4px 10px rgba(231, 76, 60, 0.3); }
+
+        /* البحث */
+        input[type="text"] {
+            width: 100%; padding: 15px; border: 2px solid #e0e0e0;
+            border-radius: 12px; box-sizing: border-box; font-size: 16px; margin-top: 10px;
+            transition: 0.3s; text-align: center;
+        }
+        input[type="text"]:focus { border-color: #27ae60; outline: none; background: #fff; }
+        
+        /* النتيجة */
+        #result { 
+            margin-top: 25px; padding: 25px; border-radius: 15px; 
+            display: none; text-align: center; font-size: 18px; line-height: 1.6;
+            animation: fadeIn 0.4s ease-in-out;
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .safe { background: #d4edda; color: #155724; border: 2px solid #c3e6cb; }
+        .danger { background: #f8d7da; color: #721c24; border: 2px solid #f5c6cb; }
+        .warning { background: #fff3cd; color: #856404; border: 2px solid #ffeeba; }
+
+        .footer-note { font-size: 11px; color: #95a5a6; margin-top: 30px; text-align: center; line-height: 1.5; }
+        .ingredient-tag { font-size: 12px; color: #666; display: block; margin-top: 10px; opacity: 0.8; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>موقع <span class="logo">واعي</span></h1>
+    <p class="subtitle">فحص ذكي وفوري لمكونات الأدوية</p>
+    
+    <div class="section">
+        <h3>1. حدد الحساسية التي تعاني منها:</h3>
+        <div class="allergy-options" id="allergyList">
+            <!-- سيتم إضافة الخيارات تلقائياً من الجافاسكريبت لسهولة التعديل -->
+        </div>
+    </div>
+
+    <div class="section">
+        <h3>2. ابدأ بكتابة اسم الدواء:</h3>
+        <input type="text" id="searchInput" oninput="checkProduct()" placeholder="اكتب هنا (مثلاً: أوجمنتين، بروفين، نكسيوم)...">
+    </div>
+
+    <div id="result"></div>
+
+    <p class="footer-note">
+        <strong>تنبيه هامي:</strong> البيانات الواردة هنا استرشادية فقط. <br>
+        دائماً راجع النشرة الداخلية للدواء أو استشر الصيدلي قبل الاستخدام.
+    </p>
+</div>
+
+<script>
+    // قائمة الحساسيات المتاحة في الواجهة
+    const availableAllergies = ["بنسلين", "لاكتوز", "أسبرين", "سلفا", "باراسيتامول", "ايبوبروفين", "كافيين", "كورتيزون", "مكسرات", "قمح"];
+    
+    // قاعدة بيانات موسعة جداً
+    const productsDB = [
+        // مسكنات
+        { name: "بانادول", ingredients: ["باراسيتامول"] },
+        { name: "فيفادول", ingredients: ["باراسيتامول"] },
+        { name: "أدول", ingredients: ["باراسيتامول"] },
+        { name: "سولبادين", ingredients: ["باراسيتامول", "كودايين", "كافيين"] },
+        { name: "بانادول اكسترا", ingredients: ["باراسيتامول", "كافيين"] },
+        { name: "بانادول نايت", ingredients: ["باراسيتامول", "ديفينهيدرامين"] },
+        { name: "بروفين", ingredients: ["ايبوبروفين"] },
+        { name: "سبرين", ingredients: ["أسبرين"] },
+        { name: "أسبوتات", ingredients: ["أسبرين"] },
+        { name: "جوسبرين", ingredients: ["أسبرين"] },
+        { name: "فولتارين", ingredients: ["ديكلوفيناك"] },
+        { name: "روفيناك", ingredients: ["ديكلوفيناك"] },
+        { name: "كاتافاست", ingredients: ["ديكلوفيناك"] },
+        { name: "بونستان", ingredients: ["حمض الميفيناميك"] },
+        { name: "سيلبريكس", ingredients: ["سلفا", "سيلوكسيب"] },
+        { name: "نابروكسين", ingredients: ["نابروكسين"] },
+
+        // مضادات حيوية
+        { name: "أوجمنتين", ingredients: ["بنسلين", "أموكسيسيلين"] },
+        { name: "كلافوكس", ingredients: ["بنسلين", "أموكسيسيلين"] },
+        { name: "أموكسيل", ingredients: ["بنسلين", "أموكسيسيلين"] },
+        { name: "زيثرومكس", ingredients: ["أزيثرومايسين"] },
+        { name: "زينات", ingredients: ["سيفوروسيم"] },
+        { name: "سيبرو باي", ingredients: ["سيبروفلوكساسين"] },
+        { name: "سبترين", ingredients: ["سلفا"] },
+        { name: "بكتريم", ingredients: ["سلفا"] },
+        { name: "كيورام", ingredients: ["بنسلين"] },
+        { name: "هاي بيوتك", ingredients: ["بنسلين"] },
+
+        // أدوية المعدة والجهاز الهضمي
+        { name: "نكسيوم", ingredients: ["إيسوميبرازول", "لاكتوز"] },
+        { name: "لوزيك", ingredients: ["أوميبرازول", "لاكتوز"] },
+        { name: "جافيسكون", ingredients: ["صوديوم جينيت"] },
+        { name: "موقال", ingredients: ["ألومنيوم"] },
+        { name: "موتيليوم", ingredients: ["لاكتوز", "دومبيريدون"] },
+        { name: "بانتوزول", ingredients: ["بانتوبرازول", "لاكتوز"] },
+
+        // أدوية السكر والضغط والحساسية
+        { name: "جلوكوفاج", ingredients: ["ميتفورمين"] },
+        { name: "دياميكرون", ingredients: ["لاكتوز", "جليكلازيد"] },
+        { name: "كونكور", ingredients: ["بيسوبرولول"] },
+        { name: "إكسفورج", ingredients: ["أملوديبين"] },
+        { name: "بريدنيزولون", ingredients: ["كورتيزون"] },
+        { name: "سوليوكورتيف", ingredients: ["كورتيزون"] },
+        { name: "كلاريتين", ingredients: ["لوراتادين", "لاكتوز"] },
+        { name: "زيزال", ingredients: ["لاكتوز", "ليفوسيتريزين"] },
+        { name: "تلفاست", ingredients: ["فيكسوفينادين"] },
+
+        // فيتامينات (بعضها يحتوي على مشتقات معينة)
+        { name: "سنترم", ingredients: ["فيتامينات متعددة", "لاكتوز"] },
+        { name: "نيوروبيون", ingredients: ["فيتامين ب"] }
+    ];
+
+    let userAllergies = [];
+
+    // توليد أزرار الحساسية عند تشغيل الصفحة
+    const allergyListDiv = document.getElementById('allergyList');
+    availableAllergies.forEach(allergy => {
+        const div = document.createElement('div');
+        div.className = 'allergy-item';
+        div.innerText = allergy;
+        div.onclick = function() { toggleAllergy(this, allergy); };
+        allergyListDiv.appendChild(div);
+    });
+
+    // وظيفة تبديل الحساسية والتحديث التلقائي
+    function toggleAllergy(element, allergy) {
+        element.classList.toggle('selected');
+        if (userAllergies.includes(allergy)) {
+            userAllergies = userAllergies.filter(item => item !== allergy);
+        } else {
+            userAllergies.push(allergy);
+        }
+        // تحديث النتيجة فوراً عند تغيير الحساسية
+        checkProduct();
+    }
+
+    function checkProduct() {
+        const input = document.getElementById('searchInput').value.trim();
+        const resultDiv = document.getElementById('result');
+        
+        // إذا كانت الخانة فارغة، نخفي النتيجة
+        if (input === "") {
+            resultDiv.style.display = "none";
+            return;
+        }
+
+        // البحث عن الدواء في قاعدة البيانات
+        const product = productsDB.find(p => 
+            p.name.toLowerCase().includes(input.toLowerCase()) || 
+            input.toLowerCase().includes(p.name.toLowerCase())
+        );
+
+        resultDiv.style.display = "block";
+
+        if (!product) {
+            resultDiv.className = "warning";
+            resultDiv.innerHTML = `⚠️ <strong>الدواء غير مسجل</strong><br><small>لم نجد "${input}" في قاعدتنا. يرجى مراجعة المكونات على العلبة بعناية.</small>`;
+            return;
+        }
+
+        // مطابقة المكونات مع الحساسية المختارة
+        let foundAllergens = product.ingredients.filter(ing => userAllergies.includes(ing));
+
+        if (foundAllergens.length > 0) {
+            resultDiv.className = "danger";
+            resultDiv.innerHTML = `
+                ❌ <strong>تحذير: لا يناسبك!</strong><br>
+                يحتوي <b>${product.name}</b> على مواد تسبب لك الحساسية:<br>
+                <span style="font-weight: bold; text-decoration: underline;">[ ${foundAllergens.join(' ، ')} ]</span>
+            `;
+        } else {
+            resultDiv.className = "safe";
+            resultDiv.innerHTML = `
+                ✅ <strong>يبدو آمناً</strong><br>
+                دواء <b>${product.name}</b> لا يحتوي على مسببات الحساسية التي حددتها.<br>
+                <span class="ingredient-tag">المكونات التي تم فحصها: ${product.ingredients.join(' + ')}</span>
+            `;
+        }
+    }
+</script>
+
+</body>
+</html>
